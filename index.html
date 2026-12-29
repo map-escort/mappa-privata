@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Oscura indirizzi, etichette e posizioni nelle schermate delle mappe. Lavora nel browser e scarica una copia PNG senza inviare immagini a un server.">
+  <title>Mappa Privata — Oscura una mappa</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%2312333b'/%3E%3Cpath fill='%23a9e2d4' d='M6 12l9-4 10 4 9-4v20l-9 4-10-4-9 4Z'/%3E%3Cpath fill='%23fc7957' d='M15 8l10 4v20l-10-4Z'/%3E%3C/svg%3E">
+  <style>
+    :root{--ink:#12333b;--green:#11685e;--fog:#f7f6ef;--line:#ccd6cf;--muted:#496366;--coral:#fc7957;--paper:#fffefa}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--fog);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+    header,main,footer{width:min(1200px,91%);margin:auto}
+    header,footer,.actions,.bar,.brand,.badge,.row,button{display:flex;align-items:center}
+    header,footer,.bar{justify-content:space-between;gap:12px}
+    header{padding:23px 0;border-bottom:1px solid var(--line)}
+    .brand{gap:10px;font-size:21px;letter-spacing:-.7px;font-weight:800}
+    .brand span{font-weight:450;color:var(--green);margin-left:-4px}
+    .badge{gap:7px;color:var(--green);font-size:14px;font-weight:600}
+    svg{flex:none}
+    .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    main{display:grid;grid-template-columns:minmax(310px, .79fr) minmax(0,1.6fr);gap:clamp(28px,5vw,82px);align-items:center;padding:clamp(38px,6vw,85px) 0}
+    .kicker{display:flex;align-items:center;gap:9px;color:var(--green);font-size:12px;letter-spacing:.14em;font-weight:750;text-transform:uppercase}
+    .kicker::before{content:"";width:23px;height:11px;background:var(--coral);border-radius:20px}
+    h1{font-size:clamp(40px,4.1vw,61px);line-height:1.04;letter-spacing:-.055em;margin:19px 0}
+    h1 span{color:var(--green)}
+    p{margin:0}
+    .intro{font-size:17px;color:var(--muted);max-width:36ch}
+    .row{gap:12px;flex-wrap:wrap;margin-top:26px}
+    button{font:inherit;font-size:15px;font-weight:650;color:inherit;cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:9px 14px;gap:9px;justify-content:center;transition:background .15s}
+    button:disabled{opacity:.48;cursor:not-allowed}
+    button:hover:not(:disabled){background:#e1ede7}
+    .primary{border:none;background:var(--ink);color:white;min-height:52px;padding-inline:23px;font-size:16px}
+    .primary:hover:not(:disabled){background:var(--green)}
+    .save{background:#a9e2d4;border-color:transparent;margin-left:auto}
+    .save:hover:not(:disabled){background:#84d8c5}
+    button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #ba4828;outline-offset:3px}
+    .fine{color:var(--muted);font-size:13px;margin-top:11px}
+    .tip{margin-top:24px;padding:15px 0 0;border-top:1px solid var(--line);font-size:15px;max-width:39ch}
+    .tip b{color:var(--green)}
+    .desk{padding:clamp(12px,1.4vw,21px);min-width:0;background:var(--paper);border:1px solid #d7dfd9;border-radius:24px;box-shadow:0 14px 46px #163c3310,0 2px 4px #163c3306}
+    .bar{font-size:14px;margin-bottom:14px;flex-wrap:wrap}
+    .bar strong{display:flex;align-items:center;gap:8px}
+    .bar strong::before{content:"";border-radius:50%;width:9px;height:9px;background:var(--coral)}
+    #count{color:var(--muted)}
+    .stage{display:grid;place-items:center;min-height:180px;background-color:#e7ede7;background-image:radial-gradient(#bfcdc5 1px,transparent 1px);background-size:12px 12px;border-radius:12px;overflow:hidden}
+    canvas{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+    canvas:focus-visible{outline-offset:-4px}
+    .drag{outline:3px dashed var(--green);outline-offset:4px}
+    .actions{margin-top:15px;gap:8px;flex-wrap:wrap}
+    .square{width:44px;padding:0}
+    .feedback{font-size:14px;margin-top:14px;color:var(--muted)}
+    #status.error{color:#a33118;font-weight:650}
+    details{margin-top:10px;font-size:14px}
+    summary{cursor:pointer;color:var(--green);font-weight:650;width:fit-content;padding:5px 0}
+    .fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+    label{font-weight:600}
+    input[type=number]{display:block;width:100%;margin-top:4px;font:inherit;min-height:40px;background:white;color:inherit;border:1px solid #899c96;border-radius:7px;padding:5px}
+    footer{border-top:1px solid var(--line);padding:22px 0 35px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+    a{color:var(--green);text-underline-offset:3px}
+    [hidden]{display:none!important}
+    @media(max-width:910px){
+      main{grid-template-columns:1fr;gap:24px;max-width:720px;padding:30px 0}
+      h1{font-size:clamp(36px,6.8vw,49px);margin:12px 0}
+      .intro,.tip{max-width:none;font-size:16px}
+      .tip{margin-top:14px;padding-top:12px}
+      .row{margin-top:16px}
+      header{padding:15px 0;flex-wrap:wrap}
+      .brand{font-size:19px}
+    }
+    @media(max-width:540px){
+      .badge{font-size:12px}
+      .brand{gap:8px;font-size:18px}
+      .fields{grid-template-columns:1fr 1fr}
+      .save{width:100%}
+      .actions button:not(.save){flex:1}
+      .kicker{font-size:11px}
+      .desk{border-radius:18px}
+      .row button{flex:auto}
+      .fine{font-size:12px}
+      .tip{font-size:14px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#12333b"/>
+        <path fill="#a9e2d4" d="M6 12l9-4 10 4 9-4v20l-9 4-10-4-9 4Z"/>
+        <path fill="#fc7957" d="M15 8l10 4v20l-10-4Z"/>
+      </svg>
+      Mappa <span>Privata</span>
+    </div>
+    <div class="badge">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+      Solo sul dispositivo
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="kicker">Mappe e privacy</div>
+      <h1>Copri i dettagli.<br><span>Condividi la mappa.</span></h1>
+      <p class="intro">Apri uno screenshot e trascina il dito o il mouse sui dati da nascondere. Ogni rettangolo sostituisce i pixel nella copia PNG.</p>
+      <div class="row">
+        <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <button class="primary" id="choose">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
+          Apri immagine
+        </button>
+        <button id="reset" hidden>Chiudi immagine</button>
+      </div>
+      <p class="fine">PNG, JPG o WebP · fino a 20 MB e 16 megapixel.<br>Puoi anche trascinare o incollare un’immagine.</p>
+      <p class="tip"><b>Prima di inviare</b><br>Controlla il punto blu, le etichette «Casa» e «Lavoro», la cronologia e le notifiche. Condividi la copia, non l’originale.</p>
+    </section>
+    <section class="desk" aria-label="Editor">
+      <div class="bar"><strong id="caption">Mappa di esempio</strong><span id="count">0 aree coperte</span></div>
+      <div class="stage">
+        <canvas id="view" width="1200" height="720" aria-label="Trascina per coprire una zona. In alternativa usa le coordinate sotto la mappa."></canvas>
+      </div>
+      <div class="actions">
+        <button class="square" id="undo" aria-label="Annulla" title="Annulla" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h12a5 5 0 0 1 0 10h-3"/></svg>
+        </button>
+        <button class="square" id="redo" aria-label="Ripeti" title="Ripeti" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6H9a5 5 0 0 0 0 10h3"/></svg>
+        </button>
+        <button id="clear" disabled>Rimuovi tutto</button>
+        <button class="save" id="save" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+          Scarica PNG
+        </button>
+      </div>
+      <p class="feedback" id="status" role="status" aria-live="polite">Prova a coprire «Casa» sulla mappa di esempio.</p>
+      <noscript>Per modificare le immagini, attiva JavaScript nel browser.</noscript>
+      <details>
+        <summary>Inserisci un’area da tastiera</summary>
+        <p>Coordinate in pixel a partire dall’angolo in alto a sinistra.</p>
+        <form id="exact">
+          <div class="fields">
+            <label>Sinistra<input name="x" type="number" min="0" required></label>
+            <label>Alto<input name="y" type="number" min="0" required></label>
+            <label>Larghezza<input name="w" type="number" min="1" required></label>
+            <label>Altezza<input name="h" type="number" min="1" required></label>
+          </div>
+          <button>Copri area</button>
+        </form>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <span>Mappa Privata · Progetto di MAP Escort Italia, catalogo per adulti (18+) · <a href="https://roma.map-escort-it.com/">la sezione Roma di MAP Escort</a></span>
+    <span>Nessun caricamento di immagini sul server.</span>
+  </footer>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const view = $('view'), ctx = view.getContext('2d', {alpha:false});
+    const source = document.createElement('canvas');
+    const original = source.getContext('2d', {alpha:false});
+    let masks = [], future = [], drag = null, revision = 0, busy = false;
+
+    function message(text, error = false) {
+      $('status').textContent = text;
+      $('status').classList.toggle('error', error);
+    }
+    function controls() {
+      $('undo').disabled = busy || !!drag || !masks.length;
+      $('redo').disabled = busy || !!drag || !future.length;
+      $('save').disabled = $('clear').disabled = $('undo').disabled;
+      $('count').textContent = masks.length === 1 ? '1 area coperta' : `${masks.length} aree coperte`;
+    }
+    function paint() {
+      ctx.drawImage(source, 0, 0);
+      ctx.fillStyle = '#12333b';
+      for (const box of masks) ctx.fillRect(...box);
+      if (drag) ctx.fillRect(...drag.box);
+      controls();
+    }
+    function newImage(width, height, example) {
+      view.width = source.width = width;
+      view.height = source.height = height;
+      masks = []; future = []; drag = null; busy = false;
+      $('reset').hidden = example;
+      $('caption').textContent = example ? 'Mappa di esempio' : `Immagine · ${width} × ${height} px`;
+      $('exact').reset();
+      for (const input of $('exact').querySelectorAll('input')) {
+        const size = ['x','w'].includes(input.name) ? width : height;
+        input.max = size - (input.min === '0' ? 1 : 0);
+      }
+    }
+
+    // A fictional map, drawn locally so even the example makes no requests.
+    function demo() {
+      revision++;
+      newImage(1200,720,true);
+      const c = original;
+      c.fillStyle = '#ede8db'; c.fillRect(0,0,1200,720);
+      c.lineCap = 'round';
+      function path(d, color, width) {
+        c.strokeStyle = color; c.lineWidth = width; c.stroke(new Path2D(d));
+      }
+      function circle(x,y,r,color) {
+        c.fillStyle = color; c.beginPath(); c.arc(x,y,r,0,2*Math.PI); c.fill();
+      }
+      c.fillStyle = '#bfd9b6';
+      c.fill(new Path2D('M0 0H300L204 138L0 199ZM820 720L923 500L1200 545V720ZM924 0L969 160L1200 207V0Z'));
+      c.save(); c.translate(600,360); c.rotate(-.31);
+      for(let i=-8;i<=8;i++){
+        path(`M${i*96} -850v1700 M-900 ${i*77}h1800`,'#fffcf2',12);
+      }
+      c.restore();
+      path('M-20 385L426 158L843 75L1196 350M-80 475L600 660L1230 182M265 -30L421 359L191 742','#fffdf5',27);
+      const river = 'M382 -100C352 199 831 168 638 434S711 741 820 825';
+      path(river,'#fffdf5',157); path(river,'#9ad9d6',124);
+      c.setLineDash([10,19]); path(river,'#cef1ec',4); c.setLineDash([]);
+      const bridge = 'M519 393L728 478';
+      path(bridge,'#729b98',46); path(bridge,'#fffaf2',34);
+      c.font='bold 28px system-ui'; c.fillStyle='#526e64';
+      c.fillText('TRASTEVERE',92,617);
+      c.save();c.translate(520,362);c.rotate(.385);c.fillStyle='#2e5c63';
+      c.font='600 24px system-ui';c.fillText('Ponte Sisto',27,7);c.restore();
+      c.setLineDash([4,18]);
+      path('M284 228L367 203L444 360L510 390L728 478L869 366L924 255','#16655f',10);
+      c.setLineDash([]);
+      function label(x,y,w,text) {
+        c.fillStyle='#12333b'; c.beginPath();c.roundRect(x,y,w,60,30);c.fill();
+        c.fillStyle='white';c.font='bold 26px system-ui';c.textAlign='center';c.fillText(text,x+w/2,y+39);
+      }
+      circle(284,228,80,'#2b83ea29');circle(284,228,27,'white');circle(284,228,19,'#2267bf');
+      label(213,117,142,'Casa');
+      c.fillStyle='#ed6241';c.fill(new Path2D('M924 255Q873 203 873 170A51 51 0 1 1 975 170Q975 203 924 255Z'));
+      circle(924,170,18,'#fff9ea');
+      label(795,282,300,'Piazza di esempio');
+      paint();
+      message('Prova a coprire «Casa» e il punto blu sulla mappa di esempio.');
+    }
+
+    async function openFile(file) {
+      if (!file) return;
+      const id = ++revision;
+      // Discard the previous picture immediately, even if the new one is invalid.
+      newImage(1,1,false);
+      busy = true; paint();
+      $('caption').textContent = 'Apertura…';
+      const url = URL.createObjectURL(file);
+      try {
+        if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 20000000)
+          throw new Error('Usa un file PNG, JPG o WebP fino a 20 MB.');
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        if (revision !== id) return;
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h || w*h > 16000000 || Math.max(w,h)>8192)
+          throw new Error('Immagine troppo grande: massimo 16 megapixel e 8192 px per lato.');
+        newImage(w,h,false);
+        original.fillStyle = 'white'; original.fillRect(0,0,w,h);
+        original.drawImage(img,0,0);
+        paint();
+        message('Trascina sui dati privati. Aggiungi almeno una copertura per scaricare la copia.');
+      } catch (error) {
+        if (revision !== id) return;
+        demo();
+        message(error instanceof DOMException ? 'Impossibile leggere il file. Prova un’altra immagine.' : error.message, true);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    $('choose').onclick = () => $('photo').click();
+    $('photo').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+    $('reset').onclick = demo;
+    document.addEventListener('paste', e => {
+      if (e.clipboardData?.files.length) { e.preventDefault(); openFile(e.clipboardData.files[0]); }
+    });
+    document.addEventListener('dragover', e => { e.preventDefault(); $('view').parentElement.classList.add('drag'); });
+    document.addEventListener('dragleave', e => { if (!e.relatedTarget) view.parentElement.classList.remove('drag'); });
+    document.addEventListener('drop', e => {
+      e.preventDefault(); view.parentElement.classList.remove('drag'); openFile(e.dataTransfer.files[0]);
+    });
+
+    function add(box) {
+      if (busy || drag) return;
+      masks.push(box); future = []; paint();
+      message('Controlla che i dati siano coperti anche ai bordi del rettangolo.');
+    }
+    function point(e) {
+      const r = view.getBoundingClientRect();
+      return [Math.max(0,Math.min(view.width,(e.clientX-r.left)*view.width/r.width)),
+              Math.max(0,Math.min(view.height,(e.clientY-r.top)*view.height/r.height))];
+    }
+    function move(e) {
+      if (drag?.id !== e.pointerId) return;
+      const [x,y] = point(e);
+      const left = Math.floor(Math.min(x,drag.x)), top = Math.floor(Math.min(y,drag.y));
+      drag.box = [left,top,Math.ceil(Math.max(x,drag.x))-left,Math.ceil(Math.max(y,drag.y))-top];
+      paint();
+    }
+    view.onpointerdown = e => {
+      if (busy || drag || !e.isPrimary || e.button !== 0) return;
+      const [x,y] = point(e);
+      view.setPointerCapture(e.pointerId);
+      drag = {x,y,id:e.pointerId,box:[0,0,0,0]}; controls();
+    };
+    view.onpointermove = move;
+    view.onpointerup = e => {
+      if (drag?.id !== e.pointerId) return;
+      move(e);
+      const {box} = drag; drag = null;
+      if (box[2]>1 && box[3]>1) add(box);
+      else paint();
+    };
+    view.onpointercancel = view.onlostpointercapture = e => {
+      if (drag?.id === e.pointerId) { drag = null; paint(); }
+    };
+    $('exact').onsubmit = e => {
+      e.preventDefault();
+      const [x,y,w,h] = ['x','y','w','h'].map(key => e.target.elements[key].valueAsNumber);
+      if (x+w>view.width || y+h>view.height) return message('L’area supera i bordi dell’immagine.',true);
+      add([x,y,w,h]);
+    };
+    $('undo').onclick = () => { future.push(masks.pop()); paint(); message('Ultima copertura rimossa.'); };
+    $('redo').onclick = () => { masks.push(future.pop()); paint(); message('Copertura ripristinata.'); };
+    $('clear').onclick = () => {
+      while(masks.length) future.push(masks.pop());
+      paint(); message('Coperture rimosse. Usa Ripeti per ripristinarle una alla volta.');
+    };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && drag) { drag = null; paint(); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='z' && e.target.tagName!=='INPUT') {
+        e.preventDefault(); $(e.shiftKey ? 'redo' : 'undo').click();
+      }
+    });
+    $('save').onclick = () => {
+      if (!masks.length || busy || drag) return;
+      // Encode only the flattened pixels, never the uploaded file or a stack of layers.
+      const id = revision;
+      view.toBlob(blob => {
+        if (id !== revision) return;
+        if (!blob) return message('Impossibile creare la copia PNG.',true);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'mappa-oscurata.png';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href),60000);
+        message('Copia PNG creata. Riaprila per controllarla prima di inviarla.');
+      },'image/png');
+    };
+    demo();
+  </script>
+</body>
+</html>
